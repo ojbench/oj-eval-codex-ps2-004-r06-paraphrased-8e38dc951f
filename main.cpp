@@ -6,7 +6,6 @@ constexpr const char *ACCOUNT_FILE = "accounts.db";
 constexpr const char *BOOK_FILE = "books.db";
 constexpr const char *TRANSACTION_FILE = "transactions.db";
 constexpr const char *LOG_FILE = "logs.db";
-constexpr const char *SELECT_FILE = "selected.db";
 
 struct Account {
     string id;
@@ -398,7 +397,7 @@ private:
     }
 
     void handle_delete(const vector<string> &t) {
-        if (t.size() != 2 || !valid_id(t[1])) return fail();
+        if (t.size() != 2 || !valid_id(t[1]) || !require_login_with_privilege(7)) return fail();
         auto it = accounts.find(t[1]);
         if (it == accounts.end() || it->second.deleted || t[1] == "root" || is_logged_in(t[1])) return fail();
         it->second.deleted = true;
@@ -410,6 +409,7 @@ private:
     }
 
     void handle_show(const vector<string> &t) {
+        if (!require_login_with_privilege(1)) return fail();
         if (t.size() >= 2 && t[1] == "finance") {
             if (!require_login_with_privilege(7)) return fail();
             if (t.size() > 3) return fail();
@@ -475,7 +475,7 @@ private:
     }
 
     void handle_buy(const vector<string> &t) {
-        if (t.size() != 3 || !valid_isbn(t[1])) return fail();
+        if (t.size() != 3 || !valid_isbn(t[1]) || !require_login_with_privilege(1)) return fail();
         int quantity = 0;
         if (!parse_int(t[2], quantity) || quantity <= 0) return fail();
         auto it = books.find(t[1]);
@@ -487,8 +487,7 @@ private:
     }
 
     void handle_select(const vector<string> &t) {
-        if (t.size() != 2 || !valid_isbn(t[1])) return fail();
-        if (!require_login_with_privilege(3)) return fail();
+        if (t.size() != 2 || !valid_isbn(t[1]) || !require_login_with_privilege(3)) return fail();
         if (!books.count(t[1])) books[t[1]].isbn = t[1];
         current_selected = t[1];
         push_employee_log("select " + t[1]);
